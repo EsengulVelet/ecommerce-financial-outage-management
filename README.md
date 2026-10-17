@@ -68,7 +68,7 @@ Redis is proposed for queueing or buffering where required. Final component choi
 | Esengül Velet | [@EsengulVelet](https://github.com/EsengulVelet) | Workflow automation and orchestration: webhook pipelines, n8n workflows, conditional routing, and email/Slack/SMS alert dispatch. |
 | Bilgehan Yıldırım | [@BilgehanYldrm](https://github.com/BilgehanYldrm) | Backend engineering and financial risk analysis: API logic, AOV/conversion/SLA loss models in consultation with finance faculty, and ISO 22301-related documentation. |
 | Alperen Senyücel | [@alperensnycl](https://github.com/alperensnycl) | AI / LLM engineering: prompt design, OpenAI API integration, and structured classification of systemic and user-side errors. |
-| Melike Abdurrahmanoğlu | [@melike125](https://github.com/melike125) | Executive dashboard: financial loss visualization, system health interface, and SLA metrics using Streamlit / Grafana. |
+| Melike Abdurrahmanoğlu | [@melike125-png](https://github.com/melike125-png) | Executive dashboard: financial loss visualization, system health interface, and SLA metrics using Streamlit / Grafana. |
 | Elif Dönmez | [@elifdnmzz](https://github.com/elifdnmzz) | E-commerce web portal: interactive storefront, checkout simulator, and error-triggering control panel. |
 
 ## Performance and evaluation targets
