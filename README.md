@@ -2,7 +2,7 @@
 
 An incident response platform designed to connect technical outages in e-commerce systems with their financial impact. The project combines real-time telemetry, AI-assisted error classification, financial risk modeling, and automated response workflows.
 
-> **Project status:** Planning and initial repository setup. The architecture, integrations, and performance figures below describe the proposed system and its targets; they are not yet implemented or validated.
+> **Project status:** Stage 1 storefront implemented on this branch and awaiting teammate acceptance. Checkout outcomes and event delivery are simulated locally. Backend, AI, financial estimates, automation, and the executive dashboard remain planned. Performance figures below are targets, not measured results.
 
 ## Overview
 
@@ -234,7 +234,28 @@ Each owner records technical decisions, validation results, and their contributi
 
 ## Getting started
 
-The repository currently contains project documentation. Setup commands, environment variable examples, service configuration, and runnable demos will be added as implementation progresses.
+### Stage 1 storefront
+
+From the repository root, with Python 3 installed:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open **http://127.0.0.1:8000/frontend/storefront/**. No package installation or external services are required. The simulator provides a product catalog, cart, three payment outcomes, and downloadable synthetic events.
+
+Run the automated checks with Node.js 20+:
+
+```sh
+node --test frontend/storefront/domain.test.mjs
+node --check frontend/storefront/app.mjs
+```
+
+- [Storefront setup and manual checks](frontend/storefront/README.md)
+- [Draft event contract and examples](docs/contracts/event-contract.md)
+- [Stage 1 handoff to Bilgehan](docs/handoffs/01-storefront.md)
+
+The mock transport sends no backend requests and stores no durable data. Stage 2 replaces the single `submitEvent(event)` function with API delivery.
 
 ## Academic context
 

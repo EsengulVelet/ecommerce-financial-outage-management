@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1",
+  "event_id": "example-user_error-001",
+  "occurred_at": "2026-10-29T10:00:00.000Z",
+  "source": "checkout-simulator",
+  "operation": "payment",
+  "synthetic": true,
+  "scenario": "user_error",
+  "status": "failed",
+  "amount_minor": 409800,
+  "currency": "TRY",
+  "items": [
+    {
+      "product_id": "headphones",
+      "quantity": 1,
+      "unit_price_minor": 249900
+    },
+    {
+      "product_id": "lamp",
+      "quantity": 1,
+      "unit_price_minor": 159900
+    }
+  ],
+  "error": {
+    "code": "INSUFFICIENT_FUNDS",
+    "message": "Simulated card balance is insufficient.",
+    "http_status": 402
+  },
+  "delivery_option": "standard"
+}
