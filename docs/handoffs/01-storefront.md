@@ -3,7 +3,7 @@
 **Owner:** Esengül Velet  
 **Next owner:** Bilgehan Yıldırım  
 **Branch:** `feat/01-storefront-foundation`  
-**Status:** Implemented and checked; awaiting teammate acceptance and PR merge.
+**Status:** Merged into main on 2026-10-29 with repository owner approval. Bilgehan may start Stage 2 from updated main.
 
 ## Delivered
 
@@ -56,7 +56,19 @@ No backend, persistence, real payments, AI inference, financial loss estimate, o
 - [ ] Demonstrate the success, user-error, and systemic-error scenarios.
 - [ ] Inspect/download the generated events and review the contract.
 - [ ] Confirm there are no blocking issues in the delivered storefront.
-- [ ] Record review/acceptance in the PR before merge.
+- [x] Repository owner authorized merging PR #1 and starting Stage 2.
 - [ ] After merge, create `feat/02-backend-financial-model` from updated `main`.
 
-Acceptance is intentionally not marked complete on behalf of the next owner.
+The merge was approved by the repository owner. Bilgehan's local setup and acceptance checks above remain to be performed.
+
+## Start Stage 2
+
+From your existing repository checkout, with a clean working tree:
+
+```sh
+git switch main
+git pull --ff-only origin main
+git switch -c feat/02-backend-financial-model
+```
+
+Start with the contract and the mock transport integration points described above.
