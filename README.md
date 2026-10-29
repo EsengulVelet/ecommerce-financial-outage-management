@@ -2,7 +2,7 @@
 
 An incident response platform designed to connect technical outages in e-commerce systems with their financial impact. The project combines real-time telemetry, AI-assisted error classification, financial risk modeling, and automated response workflows.
 
-> **Project status:** Stage 1 storefront implemented on this branch and awaiting teammate acceptance. Checkout outcomes and event delivery are simulated locally. Backend, AI, financial estimates, automation, and the executive dashboard remain planned. Performance figures below are targets, not measured results.
+> **Project status:** Stage 1 storefront merged into main with repository owner approval. Stage 2 is assigned to Bilgehan Yıldırım. Checkout outcomes and event delivery are simulated locally. Backend, AI, financial estimates, automation, and the executive dashboard remain planned. Performance figures below are targets, not measured results.
 
 ## Overview
 
