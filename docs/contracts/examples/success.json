@@ -1,0 +1,26 @@
+{
+  "schema_version": "0.1",
+  "event_id": "example-success-001",
+  "occurred_at": "2026-10-29T10:00:00.000Z",
+  "source": "checkout-simulator",
+  "operation": "payment",
+  "synthetic": true,
+  "scenario": "success",
+  "status": "succeeded",
+  "amount_minor": 409800,
+  "currency": "TRY",
+  "items": [
+    {
+      "product_id": "headphones",
+      "quantity": 1,
+      "unit_price_minor": 249900
+    },
+    {
+      "product_id": "lamp",
+      "quantity": 1,
+      "unit_price_minor": 159900
+    }
+  ],
+  "error": null,
+  "delivery_option": "standard"
+}
