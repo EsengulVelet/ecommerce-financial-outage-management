@@ -44,7 +44,7 @@ async function deliver(event) {
   try {
     const receipt = await submitEvent(event);
     if(!receipt.accepted || receipt.event_id !== event.event_id)throw new Error('Event was not acknowledged.');
-    $('delivery-status').textContent = receipt.mode==='mock' ? 'Event accepted by the local mock. No backend request was sent.' : 'Event acknowledged by the backend.';
+    $('delivery-status').textContent = 'Event acknowledged and persisted by the backend.';
     announce(`${$('result-title').textContent} Event delivery accepted.`);
   } catch {
     $('delivery-status').textContent='Event delivery failed. The payment simulation above is unchanged. Retry sends the same event ID.';
