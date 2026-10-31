@@ -4,20 +4,14 @@ A dependency-free HTML/CSS/JavaScript implementation for Stage 1, owned by Eseng
 
 ## Run locally
 
-From the repository root, with Python 3 installed:
-
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-Open **http://127.0.0.1:8000/frontend/storefront/** in a modern browser. Use an HTTP server instead of opening `index.html` directly because the application uses JavaScript modules. Stop the server with Ctrl+C.
+Start the integrated FastAPI server from the repository root; see [backend setup](../../backend/README.md). Open **http://127.0.0.1:8000/frontend/storefront/**. The same origin serves the API; a plain static server cannot persist events. No frontend packages are needed. Stop with Ctrl+C.
 
 ## Checks
 
 With Node.js 20 or newer:
 
 ```sh
-node --test frontend/storefront/domain.test.mjs
+node --test frontend/storefront/domain.test.mjs frontend/storefront/transport.test.mjs
 node --check frontend/storefront/app.mjs
 ```
 
@@ -39,9 +33,12 @@ node --check frontend/storefront/app.mjs
 - `styles.css`: responsive layout, focus indicators, and reduced-motion support.
 - `domain.mjs`: product catalog, integer-money calculation, and synthetic event creation.
 - `app.mjs`: cart interactions, outcome display, event inspection, and JSON export.
-- `transport.mjs`: the single asynchronous event submission function to replace in Stage 2.
-- `domain.test.mjs`: money, validation, scenario, snapshot, and mock receipt checks.
+- `transport.mjs`: same-origin API delivery, strict acknowledgement and a 5-second timeout.
+- `domain.test.mjs`: money, validation, scenario and snapshot checks.
+- `transport.test.mjs`: HTTP/network errors, malformed receipts, ID-preserving retries and timeout checks.
 
-Cart and event state live only in page memory and reset on reload. The mock accepts events locally and sends no backend request. No real payment, account, personal data collection, API, database, AI classification, financial loss model, or notification service is implemented here.
+Cart and latest-event UI state reset on reload; API events persist in SQLite. The inspector displays the locally generated synthetic event; read APIs expose the masked stored copy. No real payment, account, AI inference or external notification exists.
+
+Stage 2 manual delivery check: stop the backend and submit a payment. Delivery should fail with Retry event delivery available; the payment outcome remains unchanged. Restart the server and retry without reloading: the same event ID is persisted. Successful payment still locks the bag during delivery failure. There is no automatic retry or durable offline queue.
 
 See [the event contract](../../docs/contracts/event-contract.md) and [Stage 1 handoff](../../docs/handoffs/01-storefront.md).

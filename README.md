@@ -2,7 +2,7 @@
 
 An incident response platform designed to connect technical outages in e-commerce systems with their financial impact. The project combines real-time telemetry, AI-assisted error classification, financial risk modeling, and automated response workflows.
 
-> **Project status:** Stage 1 storefront merged into main with repository owner approval. Stage 2 is assigned to Bilgehan Yıldırım. Checkout outcomes and event delivery are simulated locally. Backend, AI, financial estimates, automation, and the executive dashboard remain planned. Performance figures below are targets, not measured results.
+> **Project status:** Stage 1 storefront is merged. Stage 2 backend, persistent SQLite storage, masking, financial scenario model and storefront API integration are implemented on `feat/02-bilgehan-backend-financial-model` by Bilgehan Yıldırım and locally verified. Classification is explicitly a rule-based mock. AI/ML, notifications and the executive dashboard remain for Stages 3–5. Financial figures are illustrative projections; performance figures below remain targets.
 
 ## Overview
 
@@ -127,7 +127,7 @@ Build the web foundation before introducing backend and automation dependencies.
 ### Stage 2 — Backend, storage, and financial model
 
 **Owner:** Bilgehan Yıldırım  
-**Branch:** `feat/02-backend-financial-model`  
+**Branch:** `feat/02-bilgehan-backend-financial-model`
 **Primary folders:** `backend/`, `docs/contracts/`, `docs/handoffs/`
 
 Connect the working storefront to a persistent backend and establish stable interfaces for subsequent stages.
@@ -234,28 +234,36 @@ Each owner records technical decisions, validation results, and their contributi
 
 ## Getting started
 
-### Stage 1 storefront
+### Stage 2 integrated storefront and backend
 
-From the repository root, with Python 3 installed:
+Python 3.11+, from the repository root (PowerShell):
 
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-Open **http://127.0.0.1:8000/frontend/storefront/**. No package installation or external services are required. The simulator provides a product catalog, cart, three payment outcomes, and downloadable synthetic events.
+Open **http://127.0.0.1:8000/frontend/storefront/** and API docs **http://127.0.0.1:8000/docs**. FastAPI serves both UI and API; the old static-only server cannot persist events. SQLite is initialized automatically and retained across restarts. On macOS/Linux substitute `.venv/bin/python`.
 
 Run the automated checks with Node.js 20+:
 
-```sh
-node --test frontend/storefront/domain.test.mjs
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s backend/tests -v
+node --test frontend/storefront/domain.test.mjs frontend/storefront/transport.test.mjs
 node --check frontend/storefront/app.mjs
 ```
 
 - [Storefront setup and manual checks](frontend/storefront/README.md)
-- [Draft event contract and examples](docs/contracts/event-contract.md)
+- [Backend setup, configuration and database](backend/README.md)
+- [Finalized event contract and examples](docs/contracts/event-contract.md)
+- [API requests and responses](docs/contracts/api-contract.md)
+- [Financial assumptions and reproducible examples](docs/contracts/financial-model.md)
+- [Classifier seam and incident output](docs/contracts/incident-contract.md)
 - [Stage 1 handoff to Bilgehan](docs/handoffs/01-storefront.md)
+- [Stage 2 handoff to Alperen](docs/handoffs/02-backend.md)
 
-The mock transport sends no backend requests and stores no durable data. Stage 2 replaces the single `submitEvent(event)` function with API delivery.
+Current flow: storefront → FastAPI validation → masking → mock classification → financial projection → atomic SQLite commit → event/incident/dashboard read APIs. The single `submitEvent(event)` function now delivers to the API. There are no real payments or external notifications. The architecture and stack above describe the full project plan: SQLite is the implemented Stage 2 store; PostgreSQL/Supabase, Redis, AI/ML, n8n and dashboard implementation remain future work.
 
 ## Academic context
 
