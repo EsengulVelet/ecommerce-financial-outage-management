@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .classifier import MockClassifier, classifier_input, classify_safely, masked_event
+from .classifier import SklearnClassifier, classifier_input, classify_safely, masked_event
 from .financial import Assumptions, estimate
 from .models import Event
 from .storage import Store
@@ -60,7 +60,7 @@ class LocalRequestGuard:
 
 def create_app(db_path=None, classifier=None, assumptions=None):
     store = Store(str(db_path or os.getenv("OUTAGE_DB_PATH", ROOT / "backend/data/outage.sqlite3")))
-    adapter = classifier or MockClassifier()
+    adapter = classifier if classifier is not None else SklearnClassifier()
     baseline = assumptions or Assumptions()
 
     @asynccontextmanager
@@ -164,7 +164,7 @@ def create_app(db_path=None, classifier=None, assumptions=None):
         with store.connect() as db:
             db.execute("SELECT 1 FROM events LIMIT 1").fetchone()
         return {"status": "ok", "storage": "sqlite", "schema_version": 1,
-                "classifier": "mock" if isinstance(adapter, MockClassifier) else "custom",
+                "classifier": getattr(adapter, "provider", "custom"),
                 "notifications": "not_implemented"}
 
     @app.get("/", include_in_schema=False)

@@ -5,8 +5,10 @@
 backend/classifier.py defines Classifier protocol:
 `classify(ClassifierInput) -> Classification`.
 Inject via `create_app(classifier=YourClassifier())`.
-Default MockClassifier uses code rules, provider stage2-rules-v1, is_mock:true,
-confidence 0.0 (not calibrated). It is **not AI/ML**.
+The default is a local scikit-learn LogisticRegression model trained on synthetic,
+allowlisted categorical feature rows. It reports provider `sklearn-logreg-v1`, is_mock:false,
+and the maximum class probability as confidence. The older MockClassifier remains
+available for explicit test injection only.
 
 Only this object reaches inference:
 
@@ -27,16 +29,18 @@ Required result:
 
 category systemic|user|unknown; confidence finite 0–1; provider 1–64 letters/digits/
 underscore/dot/hyphen; is_mock boolean. reason_code:
-known_system_error|known_user_error|no_error|unrecognized_error|classifier_failure.
+known_system_error|known_user_error|no_error|unrecognized_error|ambiguous_result|classifier_failure.
 No unknown fields or raw provider text. Dict outputs are validated too.
 Exceptions/invalid results become unknown, confidence 0, provider fallback,
 is_mock:false, reason_code classifier_failure; false does not mean real inference
-succeeded. Stage 3 must enforce provider timeouts, bounded retries and ambiguity.
+succeeded. The local model abstains as unknown below its 0.65 confidence threshold;
+known but conflicting signals use `ambiguous_result`. The adapter makes no remote
+inference calls, so remote provider timeouts and retries do not apply.
 
 Classification is synchronous during ingestion; no queue, reclassification API
 or provider timeout wrapper is claimed in Stage 2. Retries of committed IDs use
-saved results. Mock rules: known user/system code → user/systemic; other errors →
-unknown. Success → unknown/no_error and no incident.
+saved results. The legacy mock remains injectable for tests. Success →
+unknown/no_error and no incident.
 
 ## Stage 4: Elif's polling interface
 

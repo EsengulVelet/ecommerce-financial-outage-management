@@ -36,7 +36,8 @@ class APITests(unittest.TestCase):
             receipt = response.json()
             self.assertTrue(receipt["accepted"])
             record = self.client.get(f"/api/v1/events/{event['event_id']}").json()
-            self.assertTrue(record["classification"]["is_mock"])
+            self.assertFalse(record["classification"]["is_mock"])
+            self.assertEqual(record["classification"]["provider"], "sklearn-logreg-v1")
             if route:
                 incident = self.client.get(f"/api/v1/incidents/{receipt['incident_id']}").json()
                 self.assertEqual(incident["route"], route)
@@ -144,6 +145,23 @@ class APITests(unittest.TestCase):
         incident = self.client.get(f"/api/v1/incidents/{receipt['incident_id']}").json()
         self.assertEqual(incident["classification"]["category"], "unknown")
         self.assertEqual(incident["route"], "review")
+
+    def test_model_abstains_on_conflicting_safe_signals(self):
+        event = example()
+        event["event_id"] = "ambiguous-http-code"
+        event["error"]["code"] = "GATEWAY_TIMEOUT"
+        event["error"]["http_status"] = 401
+        response = self.post(event)
+        self.assertEqual(response.status_code, 201)
+        record = self.client.get("/api/v1/events/ambiguous-http-code").json()
+        self.assertEqual(record["classification"]["category"], "unknown")
+        self.assertEqual(record["classification"]["reason_code"], "ambiguous_result")
+        incident = self.client.get("/api/v1/incidents/inc_ambiguous-http-code").json()
+        self.assertEqual(incident["route"], "review")
+        self.assertIsNone(incident["financial_estimate"])
+
+    def test_health_reports_active_model(self):
+        self.assertEqual(self.client.get("/health").json()["classifier"], "sklearn-logreg-v1")
 
     def test_financial_samples_and_boundaries(self):
         default = self.client.get("/api/v1/financial/assumptions").json()
