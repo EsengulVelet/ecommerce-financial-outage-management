@@ -2,7 +2,7 @@
 
 An incident response platform designed to connect technical outages in e-commerce systems with their financial impact. The project combines real-time telemetry, AI-assisted error classification, financial risk modeling, and automated response workflows.
 
-> **Project status:** Stage 1 storefront is merged. Stage 2 backend, persistent SQLite storage, masking, financial scenario model and storefront API integration are implemented on `feat/02-bilgehan-backend-financial-model` by Bilgehan Yıldırım and locally verified. Classification is explicitly a rule-based mock. AI/ML, notifications and the executive dashboard remain for Stages 3–5. Financial figures are illustrative projections; performance figures below remain targets.
+> **Project status:** Stage 1 storefront and Stage 2 backend are merged. Stage 3 adds a local scikit-learn error classifier on `feat/03-error-classification`. Notifications and the executive dashboard remain for Stages 4–5. Financial figures are illustrative projections; performance figures below remain targets.
 
 ## Overview
 
@@ -263,7 +263,7 @@ node --check frontend/storefront/app.mjs
 - [Stage 1 handoff to Bilgehan](docs/handoffs/01-storefront.md)
 - [Stage 2 handoff to Alperen](docs/handoffs/02-backend.md)
 
-Current flow: storefront → FastAPI validation → masking → mock classification → financial projection → atomic SQLite commit → event/incident/dashboard read APIs. The single `submitEvent(event)` function now delivers to the API. There are no real payments or external notifications. The architecture and stack above describe the full project plan: SQLite is the implemented Stage 2 store; PostgreSQL/Supabase, Redis, AI/ML, n8n and dashboard implementation remain future work.
+Current flow: storefront → FastAPI validation → masking → local ML classification → financial projection → atomic SQLite commit → event/incident/dashboard read APIs. The single `submitEvent(event)` function delivers to the API. There are no real payments or external notifications. SQLite is the implemented store; PostgreSQL/Supabase, Redis, n8n and dashboard implementation remain future work.
 
 ## Academic context
 

@@ -1,7 +1,9 @@
 # Stage 2 backend
 
 FastAPI + Pydantic + SQLite. Python **3.11+**; Node **20+** for JavaScript checks.
-All payments/incidents are synthetic; the classifier is explicitly a rule-based mock.
+All payments/incidents are synthetic. The default classifier is a local scikit-learn
+LogisticRegression model trained from synthetic allowlisted examples; it needs no
+API key or external model download. Install dependencies from `backend/requirements.txt`.
 
 ## Run from repository root
 

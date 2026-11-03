@@ -26,7 +26,7 @@ incident_id null. Failed payments still have accepted true.
 
 | Method/path | Input and output |
 | --- | --- |
-| GET /health | Storage query, status, schema version, classifier mock/custom, notifications not_implemented; DB failure 503 |
+| GET /health | Storage query, status, schema version, active classifier provider, notifications not_implemented; DB failure 503 |
 | POST /api/v1/events | [Event contract](event-contract.md), receipt above |
 | GET /api/v1/events?after=0&limit=50 | {items:[{sequence,event,classification,received_at}],next_cursor} |
 | GET /api/v1/events/{event_id} | {sequence,event,classification,received_at}; 404 if absent |
