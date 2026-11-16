@@ -1,0 +1,342 @@
+{
+  "name": "stage4-incident-routing-alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ae82c2b6-2904-4311-bf17-d067a0d65f03",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8000/api/v1/incidents",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "after",
+              "value": "0"
+            },
+            {
+              "name": "limit",
+              "value": "50"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "3c8df0c0-5a0a-4715-87c1-e847cf567e9f",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!staticData.processedIds) {\n  staticData.processedIds = [];\n}\n\nconst response = $input.first().json;\nconst items = response.items || [];\n\nif (response.next_cursor !== undefined && response.next_cursor !== null) {\n  staticData.lastCursor = response.next_cursor;\n}\n\nconst newEvents = [];\nfor (const item of items) {\n  if (!staticData.processedIds.includes(item.incident_id)) {\n    staticData.processedIds.push(item.incident_id);\n    if (staticData.processedIds.length > 500) {\n      staticData.processedIds.shift();\n    }\n    newEvents.push({ json: item });\n  }\n}\n\nreturn newEvents;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "4bf49229-62c2-4757-8d45-1b7f54459731",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "priority",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "2b00bb26-bcc1-423f-9790-3151448ef6d3"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "priority"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "0d0e01cb-fe1f-40b6-b61c-cb0e87adb025",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "suppress",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "suppress"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "36febf7d-f9f6-44c3-ad33-498f9babed06",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "review",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "review"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "b1c7e0f1-769d-45fa-9538-951f3bc058b9",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://webhook.site/YOUR_WEBHOOK_ID",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"alert_level\": \"CRITICAL_PRIORITY\",\n  \"is_synthetic_event\": true,\n  \"is_financial_projection\": true,\n  \"incident_id\": \"{{ $json.incident_id }}\",\n  \"event_id\": \"{{ $json.event_id }}\",\n  \"category\": \"{{ $json.classification.category }}\",\n  \"reason_code\": \"{{ $json.classification.reason_code }}\",\n  \"projected_total_loss_minor\": {{ $json.financial_estimate ? $json.financial_estimate.total_loss_minor : 0 }},\n  \"projected_total_loss_formatted\": \"{{ $json.financial_estimate ? ($json.financial_estimate.total_loss_minor / 100).toFixed(2) : '0.00' }} {{ $json.currency }}\",\n  \"message\": \"[SYNTHETIC TEST ALERT] Systemic outage ({{ $json.classification.reason_code }}). Projected financial loss: {{ $json.financial_estimate ? ($json.financial_estimate.total_loss_minor / 100).toFixed(2) : '0.00' }} {{ $json.currency }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        -112
+      ],
+      "id": "c6a9ea8a-0cc5-40a1-99b7-cf91c5fa296a",
+      "name": "Send Priority Alert"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "06be1c49-84c1-4e0b-90b7-b9c0b5e044c7",
+              "name": "notification_status",
+              "value": "suppressed",
+              "type": "string"
+            },
+            {
+              "id": "b598b0cb-e11a-4a65-b0f8-d6433a8256d7",
+              "name": "reason",
+              "value": "User-side failure; critical infrastructure alert suppressed.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        0
+      ],
+      "id": "1b071ee4-0589-4c26-ae51-3c950988be66",
+      "name": "Suppress User Error"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "395962a6-1636-4e6c-a0d5-8d0d197a1c73",
+              "name": "notification_status",
+              "value": "review_queued",
+              "type": "string"
+            },
+            {
+              "id": "83dd8700-adff-4f7c-88fd-59874317bf6a",
+              "name": "reason",
+              "value": "Low confidence or ambiguous classification; routed for manual review.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        112
+      ],
+      "id": "480c292d-4446-413f-9cbd-148e78b4e5c7",
+      "name": "Route to Manual Review"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6f9bb1f6-9694-4eb0-a61f-bf42ee8e67f2",
+              "name": "notification_status",
+              "value": "sent",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        -112
+      ],
+      "id": "04a7e54d-64fe-43fd-9100-9a5ed311c4c0",
+      "name": "Mark Alert Sent"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send Priority Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Suppress User Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route to Manual Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Priority Alert": {
+      "main": [
+        [
+          {
+            "node": "Mark Alert Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "dfd6bc28-f35c-4775-82f2-9b5ec2148bd3",
+  "meta": {
+    "instanceId": "c8977bf10350cf709c806ebf5718d65fc1c1e2c0cd2700b86e9c31b8a0d4b593"
+  },
+  "nodeGroups": [],
+  "id": "9YwqQeUf1N1UytGz",
+  "tags": []
+}
