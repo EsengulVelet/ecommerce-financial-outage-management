@@ -2,7 +2,7 @@
 
 An incident response platform designed to connect technical outages in e-commerce systems with their financial impact. The project combines real-time telemetry, AI-assisted error classification, financial risk modeling, and automated response workflows.
 
-> **Project status:** Stages 1–4 (storefront, backend and financial model, local error classifier, n8n incident routing) are merged into `main`. Stage 5 (executive dashboard and notification status write-back) is under review in PR #5. Financial figures are illustrative projections; performance figures below remain targets unless a handoff note records a measured result.
+> **Project status:** All five stages (storefront, backend and financial model, local error classifier, n8n incident routing, executive dashboard with notification status write-back) are merged into `main`. Financial figures are illustrative projections; performance figures below remain targets unless a handoff note records a measured result.
 
 ## Overview
 
@@ -264,8 +264,9 @@ node --check frontend/storefront/app.mjs
 - [Stage 2 handoff to Alperen](docs/handoffs/02-backend.md)
 - [Stage 3 handoff to Elif](docs/handoffs/03-error-classification.md)
 - [Stage 4 handoff to Melike](docs/handoffs/04-workflows.md)
+- [Stage 5 dashboard handoff](docs/handoffs/05-dashboard.md)
 
-Current flow: storefront → FastAPI validation → masking → local classification → financial projection → atomic SQLite commit → event/incident read APIs → n8n polling and routing (`workflows/stage4-incident-routing-alerts.json`). The single `submitEvent(event)` function delivers to the API. There are no real payments; alerts go only to a test webhook you configure. SQLite is the implemented store; PostgreSQL/Supabase and Redis remain future work.
+Current flow: storefront → FastAPI validation → masking → local classification → financial projection → atomic SQLite commit → event/incident read APIs → n8n polling and routing (`workflows/stage4-incident-routing-alerts.json`) → notification status written back → dashboard at `/frontend/dashboard/`. The single `submitEvent(event)` function delivers to the API. There are no real payments; alerts go only to a test webhook you configure. SQLite is the implemented store; PostgreSQL/Supabase and Redis remain future work.
 
 **Known limitations**
 
