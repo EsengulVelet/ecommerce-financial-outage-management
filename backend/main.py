@@ -6,11 +6,13 @@ import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .classifier import SklearnClassifier, classifier_input, classify_safely, masked_event
@@ -30,6 +32,10 @@ def allowed_hosts():
     return DEFAULT_HOSTS + [h for h in extra if h not in DEFAULT_HOSTS]
 
 
+class NotificationUpdate(BaseModel):
+    notification_status: Literal["sent", "suppressed", "review_queued"]
+
+
 class LocalRequestGuard:
     """Bound bytes actually read, including chunked bodies, before JSON parsing."""
     def __init__(self, app):
@@ -43,7 +49,7 @@ class LocalRequestGuard:
         host = headers.get(b"host", b"")
         if origin and origin != b"http://" + host:
             return await JSONResponse({"detail": "Same-origin requests only"}, 403)(scope, receive, send)
-        if scope["method"] == "POST":
+        if scope["method"] in ("POST", "PATCH"):
             if headers.get(b"content-type", b"").split(b";")[0].strip() != b"application/json":
                 return await JSONResponse({"detail": "Use application/json"}, 415)(scope, receive, send)
             body = bytearray()
@@ -156,6 +162,19 @@ def create_app(db_path=None, classifier=None, assumptions=None):
             raise HTTPException(404, "Incident not found")
         return {"sequence": row["sequence"], **json.loads(row["incident"])}
 
+    @app.patch("/api/v1/incidents/{incident_id}/notification")
+    def update_notification(incident_id: str, update: NotificationUpdate):
+        if not incident_id.startswith("inc_"):
+            raise HTTPException(404, "Incident not found")
+        status = update.notification_status
+        route = {"sent": "priority", "suppressed": "suppress", "review_queued": "review"}[status]
+        if not store.update_notification(incident_id.removeprefix("inc_"), route, status):
+            row = store.find(incident_id.removeprefix("inc_"))
+            if not row or not row["incident"]:
+                raise HTTPException(404, "Incident not found")
+            raise HTTPException(409, "Notification status does not match the incident route")
+        return {"incident_id": incident_id, "notification_status": status}
+
     @app.get("/api/v1/dashboard/summary")
     def summary():
         return store.summary()
@@ -181,6 +200,7 @@ def create_app(db_path=None, classifier=None, assumptions=None):
         return RedirectResponse("/frontend/storefront/")
 
     app.mount("/frontend/storefront", StaticFiles(directory=ROOT / "frontend/storefront", html=True), name="storefront")
+    app.mount("/frontend/dashboard", StaticFiles(directory=ROOT / "frontend/dashboard", html=True), name="dashboard")
     return app
 
 

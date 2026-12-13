@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment Incidents | Forma</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <div>
+        <h1>Payment Incidents</h1>
+        <p>Monitor checkout errors, estimated losses, and alert delivery.</p>
+      </div>
+      <a class="button" href="/frontend/storefront/">Open storefront <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <section class="health surface" aria-labelledby="sistem-baslik">
+      <h2 id="sistem-baslik">System status</h2>
+      <p id="sistem-durumu" class="badge" role="status">Checking system status…</p>
+    </section>
+
+    <section aria-labelledby="ozet-baslik">
+      <h2 id="ozet-baslik">Payment summary</h2>
+      <p id="ozet-durum" class="message" role="status">Loading summary…</p>
+      <dl id="ozet-sayilar" class="metrics" hidden>
+        <div class="metric surface"><dt>Total attempts</dt><dd id="toplam"></dd></div>
+        <div class="metric surface success"><dt>Successful payments</dt><dd id="basarili"></dd></div>
+        <div class="metric surface danger"><dt>Failed payments</dt><dd id="basarisiz"></dd></div>
+      </dl>
+    </section>
+
+    <section class="incidents surface" aria-labelledby="incident-heading">
+      <div class="incident-header">
+        <h2 id="incident-heading">Incident activity</h2>
+        <p>Financial estimates are projections. A dash indicates no estimate.</p>
+      </div>
+      <div class="table-scroll" role="region" aria-label="Incident activity table" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Incident ID</th>
+              <th scope="col">Error type</th>
+              <th scope="col">Estimated loss</th>
+              <th scope="col">Notification status</th>
+            </tr>
+          </thead>
+          <tbody id="olaylar"></tbody>
+        </table>
+      </div>
+      <p id="durum" class="message" role="status">Loading incidents…</p>
+      <button id="load-more" class="button more" type="button" hidden>Load more</button>
+    </section>
+  </main>
+  <script>
+    const loadMore = document.querySelector("#load-more");
+    const pageSize = 50;
+    let cursor = 0;
+
+    async function olaylariYukle() {
+      loadMore.disabled = true;
+      const durum = document.querySelector("#durum");
+      const tablo = document.querySelector("#olaylar");
+      const notificationLabels = new Map([
+        ["sent", ["Sent", "success"]],
+        ["suppressed", ["Suppressed", "neutral"]],
+        ["review_queued", ["Queued for review", "warning"]]
+      ]);
+      const turler = { systemic: "System Error", user: "User Error", unknown: "Unknown" };
+      durum.textContent = "Loading incidents…";
+      try {
+        const query = new URLSearchParams({ after: cursor, limit: pageSize });
+        const yanit = await fetch(`/api/v1/incidents?${query}`, { cache: "no-store" });
+        if (!yanit.ok) throw new Error(yanit.status);
+        const { items, next_cursor } = await yanit.json();
+        for (const olay of items) {
+          const tahmin = olay.financial_estimate;
+          const satir = tablo.insertRow();
+          satir.insertCell().textContent = olay.incident_id;
+          satir.insertCell().textContent = turler[olay.classification?.category] ?? "Unknown";
+          satir.insertCell().textContent = tahmin?.total_loss_minor == null ? "—" :
+            new Intl.NumberFormat("en-GB", { style: "currency", currency: tahmin.currency })
+              .format(tahmin.total_loss_minor / 100);
+          const [label, tone] = notificationLabels.get(olay.notification_status)
+            ?? ["Status unavailable", "neutral"];
+          const badge = document.createElement("span");
+          badge.className = "badge " + tone;
+          badge.textContent = label;
+          satir.insertCell().append(badge);
+        }
+        cursor = next_cursor;
+        loadMore.textContent = "Load more";
+        loadMore.hidden = items.length < pageSize;
+        durum.textContent = tablo.rows.length ? "" : "No incidents yet.";
+      } catch {
+        durum.textContent = "Could not load incidents. Check the server.";
+        loadMore.textContent = "Retry";
+        loadMore.hidden = false;
+      } finally {
+        loadMore.disabled = false;
+      }
+    }
+    async function ozetiYukle() {
+      const durum = document.querySelector("#ozet-durum");
+      try {
+        const yanit = await fetch("/api/v1/dashboard/summary", { cache: "no-store" });
+        if (!yanit.ok) throw new Error(yanit.status);
+        const { counts } = await yanit.json();
+        document.querySelector("#toplam").textContent = counts.events;
+        document.querySelector("#basarili").textContent = counts.succeeded;
+        document.querySelector("#basarisiz").textContent = counts.failed;
+        document.querySelector("#ozet-sayilar").hidden = false;
+        durum.textContent = "";
+      } catch {
+        durum.textContent = "Could not load the payment summary.";
+      }
+    }
+
+    async function sistemiKontrolEt() {
+      const durum = document.querySelector("#sistem-durumu");
+      try {
+        const yanit = await fetch("/health", { cache: "no-store" });
+        if (!yanit.ok) throw new Error(yanit.status);
+        const saglik = await yanit.json();
+        if (saglik.status !== "ok") throw new Error("Unhealthy system");
+        durum.textContent = "Server and database operational";
+        durum.classList.add("success");
+      } catch {
+        durum.textContent = "System health check failed";
+        durum.classList.add("danger");
+      }
+    }
+
+    sistemiKontrolEt();
+    loadMore.addEventListener("click", olaylariYukle);
+    olaylariYukle();
+    ozetiYukle();
+  </script>
+</body>
+</html>
