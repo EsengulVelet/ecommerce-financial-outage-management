@@ -2,6 +2,7 @@ import copy
 import json
 import tempfile
 import unittest
+import unittest.mock
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -219,6 +220,20 @@ class APITests(unittest.TestCase):
                 yield b"x" * 1000
         response = self.client.post("/api/v1/events", content=chunks(), headers={"content-type": "application/json"})
         self.assertEqual(response.status_code, 413)
+
+
+    def test_extra_allowed_hosts_come_from_environment(self):
+        self.assertEqual(self.client.get("/health", headers={"host": "host.docker.internal"}).status_code, 400)
+        with unittest.mock.patch.dict("os.environ", {"OUTAGE_ALLOWED_HOSTS": " host.docker.internal , localhost "}):
+            app = create_app(Path(self.temp.name) / "hosts.sqlite3")
+        with TestClient(app) as client:
+            self.assertEqual(client.get("/health", headers={"host": "host.docker.internal"}).status_code, 200)
+            self.assertEqual(client.get("/health", headers={"host": "evil.example"}).status_code, 400)
+
+    def test_module_scripts_use_javascript_mime_type(self):
+        response = self.client.get("/frontend/storefront/app.mjs")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.headers["content-type"].startswith("text/javascript"))
 
 
 if __name__ == "__main__":

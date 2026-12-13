@@ -1,5 +1,6 @@
 import hashlib
 import json
+import mimetypes
 import os
 import sqlite3
 from contextlib import asynccontextmanager
@@ -19,6 +20,14 @@ from .storage import Store
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_BODY = 16 * 1024
+DEFAULT_HOSTS = ["127.0.0.1", "localhost", "testserver"]
+# Some Windows registries map .mjs to text/plain, which browsers refuse for modules.
+mimetypes.add_type("text/javascript", ".mjs")
+
+
+def allowed_hosts():
+    extra = [h.strip() for h in os.getenv("OUTAGE_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    return DEFAULT_HOSTS + [h for h in extra if h not in DEFAULT_HOSTS]
 
 
 class LocalRequestGuard:
@@ -71,7 +80,7 @@ def create_app(db_path=None, classifier=None, assumptions=None):
     app = FastAPI(title="E-Commerce Outage API", version="1.0.0", lifespan=lifespan)
     app.state.store = store
     app.add_middleware(LocalRequestGuard)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc):
