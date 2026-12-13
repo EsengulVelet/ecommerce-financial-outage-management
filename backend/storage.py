@@ -53,6 +53,15 @@ class Store:
             return db.execute(f"SELECT * FROM events WHERE sequence>? {condition} ORDER BY sequence LIMIT ?",
                               (after, limit)).fetchall()
 
+    def update_notification(self, event_id, route, status):
+        with self.connect() as db:
+            result = db.execute(
+                """UPDATE events SET incident=json_set(incident, '$.notification_status', ?)
+                   WHERE event_id=? AND json_extract(incident, '$.route')=?""",
+                (status, event_id, route),
+            )
+            return result.rowcount == 1
+
     def summary(self):
         with self.connect() as db:
             counts = {"events": 0, "succeeded": 0, "failed": 0, "systemic": 0, "user": 0, "unknown": 0}

@@ -29,7 +29,7 @@
           "parameters": [
             {
               "name": "after",
-              "value": "0"
+              "value": "={{ $getWorkflowStaticData('global').lastCursor ?? 0 }}"
             },
             {
               "name": "limit",
@@ -50,7 +50,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!staticData.processedIds) {\n  staticData.processedIds = [];\n}\n\nconst response = $input.first().json;\nconst items = response.items || [];\n\nif (response.next_cursor !== undefined && response.next_cursor !== null) {\n  staticData.lastCursor = response.next_cursor;\n}\n\nconst newEvents = [];\nfor (const item of items) {\n  if (!staticData.processedIds.includes(item.incident_id)) {\n    staticData.processedIds.push(item.incident_id);\n    if (staticData.processedIds.length > 500) {\n      staticData.processedIds.shift();\n    }\n    newEvents.push({ json: item });\n  }\n}\n\nreturn newEvents;"
+        "jsCode": "const response = $input.first().json;\n$getWorkflowStaticData('global').lastCursor = response.next_cursor;\nconst completed = new Set(['sent', 'suppressed', 'review_queued']);\nreturn (response.items ?? [])\n  .filter(item => !completed.has(item.notification_status))\n  .map(item => ({ json: item, pairedItem: { item: 0 } }));\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -144,7 +144,7 @@
         "options": {}
       },
       "type": "n8n-nodes-base.switch",
-      "typeVersion": 3.5,
+      "typeVersion": 3.4,
       "position": [
         672,
         0
@@ -239,6 +239,12 @@
               "name": "notification_status",
               "value": "sent",
               "type": "string"
+            },
+            {
+              "id": "63379802-3947-415d-bd88-e5e4b9a67b26",
+              "name": "incident_id",
+              "type": "string",
+              "value": "={{ $('Switch').item.json.incident_id }}"
             }
           ]
         },
@@ -253,6 +259,25 @@
       ],
       "id": "04a7e54d-64fe-43fd-9100-9a5ed311c4c0",
       "name": "Mark Alert Sent"
+    },
+    {
+      "name": "Save Notification Status",
+      "id": "29f191e1-865e-4f8c-a6c3-bc6ca378240c",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        0
+      ],
+      "retryOnFail": true,
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'http://127.0.0.1:8000/api/v1/incidents/' + encodeURIComponent($json.incident_id) + '/notification' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ notification_status: $json.notification_status }) }}",
+        "options": {}
+      }
     }
   ],
   "pinData": {},
@@ -320,6 +345,39 @@
         [
           {
             "node": "Mark Alert Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Alert Sent": {
+      "main": [
+        [
+          {
+            "node": "Save Notification Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Suppress User Error": {
+      "main": [
+        [
+          {
+            "node": "Save Notification Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route to Manual Review": {
+      "main": [
+        [
+          {
+            "node": "Save Notification Status",
             "type": "main",
             "index": 0
           }
