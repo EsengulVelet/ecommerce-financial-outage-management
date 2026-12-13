@@ -1,4 +1,4 @@
-# Stage 2 backend
+# Backend
 
 FastAPI + Pydantic + SQLite. Python **3.11+**; Node **20+** for JavaScript checks.
 All payments/incidents are synthetic. The default classifier is a local scikit-learn
@@ -28,6 +28,14 @@ against the process working directory. PowerShell override:
 `$env:OUTAGE_DB_PATH = 'C:/path/to/demo.sqlite3'`.
 Example: `backend/.env.example`; .env files are **not** auto-loaded.
 
+Optional OS variable `OUTAGE_ALLOWED_HOSTS` adds comma-separated host names to the
+default allowlist (`127.0.0.1`, `localhost`, `testserver`). Use it only for local
+integrations such as n8n in Docker: `$env:OUTAGE_ALLOWED_HOSTS = 'host.docker.internal'`,
+and start uvicorn with `--host 0.0.0.0` only on a trusted machine, since there is no authentication.
+
+`.mjs` files are served as `text/javascript` regardless of the Windows registry,
+so the plain uvicorn command works on Windows too.
+
 Startup creates directories and schema v1 (`PRAGMA user_version=1`).
 The events table holds a monotonic sequence, unique ID, sanitized-content hash,
 masked event/classification JSON, incident JSON and receipt timestamp. One transaction
@@ -43,7 +51,7 @@ options, not implemented components. Persistence is isolated in `storage.py`.
 
 No authentication for this single-user loopback demo; bind to **127.0.0.1**.
 No credentials in browser code. Allowed hosts: localhost/127.0.0.1 plus TestClient's
-testserver. Browser Origin must exactly match the HTTP host, no CORS grants.
+testserver, extended only by `OUTAGE_ALLOWED_HOSTS`. Browser Origin must exactly match the HTTP host, no CORS grants.
 POST requires JSON, maximum **16 KiB** of received bytes, including chunked bodies.
 Browser timeout: 5 seconds, manual retry only; the timed-out request may have committed.
 

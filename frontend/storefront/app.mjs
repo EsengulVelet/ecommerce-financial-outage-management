@@ -2,7 +2,7 @@ import {products, scenarios, cartTotal, createCheckoutEvent} from './domain.mjs'
 import {submitEvent} from './transport.mjs';
 
 const $ = id => document.getElementById(id);
-const money = value => new Intl.NumberFormat('en-US', {style:'currency',currency:'TRY'}).format(value / 100);
+const money = value => new Intl.NumberFormat('tr-TR', {style:'currency',currency:'TRY'}).format(value / 100);
 let cart = {}, latestEvent = null, busy = false, completed = false, filter = 'All';
 const shapes = {
   headphones: '<path d="M62 105V79a48 48 0 0 1 96 0v26" fill="none" stroke="#36453c" stroke-width="17"/><path d="M62 86v-7a48 48 0 0 1 96 0v7" fill="none" stroke="#86967d" stroke-width="8"/><rect x="48" y="94" width="32" height="62" rx="14" fill="#36453c"/><rect x="140" y="94" width="32" height="62" rx="14" fill="#36453c"/><rect x="66" y="100" width="18" height="49" rx="8" fill="#899980"/><rect x="136" y="100" width="18" height="49" rx="8" fill="#899980"/>',

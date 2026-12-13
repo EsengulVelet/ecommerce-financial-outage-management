@@ -2,7 +2,7 @@
 
 An incident response platform designed to connect technical outages in e-commerce systems with their financial impact. The project combines real-time telemetry, AI-assisted error classification, financial risk modeling, and automated response workflows.
 
-> **Project status:** Stage 1 storefront and Stage 2 backend are merged. Stage 3 adds a local scikit-learn error classifier on `feat/03-error-classification`. Notifications and the executive dashboard remain for Stages 4–5. Financial figures are illustrative projections; performance figures below remain targets.
+> **Project status:** All five stages (storefront, backend and financial model, local error classifier, n8n incident routing, executive dashboard with notification status write-back) are merged into `main`. Financial figures are illustrative projections; performance figures below remain targets unless a handoff note records a measured result.
 
 ## Overview
 
@@ -151,7 +151,7 @@ Connect the working storefront to a persistent backend and establish stable inte
 
 **Owner:** Alperen Senyücel  
 **Branch:** `feat/03-error-classification`  
-**Primary folders:** `classifier/`, backend integration points, `docs/handoffs/`
+**Primary folders:** `backend/classifier.py`, backend integration points, `docs/handoffs/`
 
 Replace mock classification with a working AI / ML component.
 
@@ -262,8 +262,17 @@ node --check frontend/storefront/app.mjs
 - [Classifier seam and incident output](docs/contracts/incident-contract.md)
 - [Stage 1 handoff to Bilgehan](docs/handoffs/01-storefront.md)
 - [Stage 2 handoff to Alperen](docs/handoffs/02-backend.md)
+- [Stage 3 handoff to Elif](docs/handoffs/03-error-classification.md)
+- [Stage 4 handoff to Melike](docs/handoffs/04-workflows.md)
+- [Stage 5 dashboard handoff](docs/handoffs/05-dashboard.md)
 
-Current flow: storefront → FastAPI validation → masking → local ML classification → financial projection → atomic SQLite commit → event/incident/dashboard read APIs. The single `submitEvent(event)` function delivers to the API. There are no real payments or external notifications. SQLite is the implemented store; PostgreSQL/Supabase, Redis, n8n and dashboard implementation remain future work.
+Current flow: storefront → FastAPI validation → masking → local classification → financial projection → atomic SQLite commit → event/incident read APIs → n8n polling and routing (`workflows/stage4-incident-routing-alerts.json`) → notification status written back → dashboard at `/frontend/dashboard/`. The single `submitEvent(event)` function delivers to the API. There are no real payments; alerts go only to a test webhook you configure. SQLite is the implemented store; PostgreSQL/Supabase and Redis remain future work.
+
+**Known limitations**
+
+- The classifier is a logistic-regression model fitted on a small, fixed set of synthetic examples (one row pattern per allowlisted error code). In practice it behaves like a rule table with a confidence threshold that abstains on unknown codes or mismatched HTTP statuses. Reported accuracy on these synthetic scenarios should not be read as evidence of generalization.
+- Each systemic incident carries the same baseline projection (`GET /api/v1/financial/assumptions`): the estimate does not yet depend on the incident's measured duration or traffic. Do not sum projections across incidents.
+- The API accepts only loopback host names by default. If n8n runs in Docker and calls the host (for example `host.docker.internal`), add that name to `OUTAGE_ALLOWED_HOSTS`; see [backend/README.md](backend/README.md#configuration-and-storage).
 
 ## Academic context
 
