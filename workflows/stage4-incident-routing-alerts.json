@@ -50,7 +50,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const response = $input.first().json;\n$getWorkflowStaticData('global').lastCursor = response.next_cursor;\nconst completed = new Set(['sent', 'suppressed', 'review_queued']);\nreturn (response.items ?? [])\n  .filter(item => !completed.has(item.notification_status))\n  .map(item => ({ json: item, pairedItem: { item: 0 } }));\n"
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst response = $input.first().json;\nconst items = response.items || [];\n\nif (items.length === 0) {\n  return [];\n}\n\nif (!staticData.initialized) {\n  staticData.initialized = true;\n  staticData.processedIds = items.map(item => item.incident_id);\n  return [];\n}\n\nif (!staticData.processedIds) {\n  staticData.processedIds = [];\n}\n\nconst newItems = items.filter(item => !staticData.processedIds.includes(item.incident_id));\n\nfor (const item of newItems) {\n  staticData.processedIds.push(item.incident_id);\n}\n\nreturn newItems.map(item => ({ json: item }));"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
