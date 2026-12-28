@@ -16,9 +16,9 @@
       "typeVersion": 1.4,
       "position": [
         0,
-        0
+        112
       ],
-      "id": "ae82c2b6-2904-4311-bf17-d067a0d65f03",
+      "id": "3b62a340-62bd-40f3-a2bc-e6175b07f01c",
       "name": "Schedule Trigger"
     },
     {
@@ -37,28 +37,44 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "after",
+                    "value": "={{ $response.body.next_cursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.next_cursor || $response.body.items.length === 0 }}",
+              "limitPagesFetched": true
+            }
+          }
+        }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
         224,
-        0
+        112
       ],
-      "id": "3c8df0c0-5a0a-4715-87c1-e847cf567e9f",
+      "id": "cddd447a-1091-407f-8810-4dc34e8cb164",
       "name": "HTTP Request"
     },
     {
       "parameters": {
-        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst response = $input.first().json;\nconst items = response.items || [];\n\nif (items.length === 0) {\n  return [];\n}\n\nif (!staticData.initialized) {\n  staticData.initialized = true;\n  staticData.processedIds = items.map(item => item.incident_id);\n  return [];\n}\n\nif (!staticData.processedIds) {\n  staticData.processedIds = [];\n}\n\nconst newItems = items.filter(item => !staticData.processedIds.includes(item.incident_id));\n\nfor (const item of newItems) {\n  staticData.processedIds.push(item.incident_id);\n}\n\nreturn newItems.map(item => ({ json: item }));"
+        "jsCode": "const state = $getWorkflowStaticData('global');\nconst items = $input.all().flatMap(page => page.json.items || []);\nconst maxSeq = Math.max(0, ...items.map(i => Number(i.sequence)));\n\n// İlk otomatik çalıştırma veya veritabanı sıfırlandıysa: eskileri gönderme\nif (state.lastSeq === undefined || maxSeq < state.lastSeq) {\n  state.lastSeq = maxSeq;\n  return [];\n}\n\nconst fresh = items\n  .filter(i => Number(i.sequence) > state.lastSeq)\n  .sort((a, b) => Number(a.sequence) - Number(b.sequence));\n\nstate.lastSeq = maxSeq;\n\nreturn fresh.map(i => ({ json: i, pairedItem: { item: 0 } }));"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         448,
-        0
+        112
       ],
-      "id": "4bf49229-62c2-4757-8d45-1b7f54459731",
+      "id": "1dde393f-a726-42ce-8b81-9e7e541a2dac",
       "name": "Code in JavaScript"
     },
     {
@@ -71,7 +87,7 @@
                   "caseSensitive": true,
                   "leftValue": "",
                   "typeValidation": "strict",
-                  "version": 4
+                  "version": 3
                 },
                 "conditions": [
                   {
@@ -95,7 +111,7 @@
                   "caseSensitive": true,
                   "leftValue": "",
                   "typeValidation": "strict",
-                  "version": 4
+                  "version": 3
                 },
                 "conditions": [
                   {
@@ -120,7 +136,7 @@
                   "caseSensitive": true,
                   "leftValue": "",
                   "typeValidation": "strict",
-                  "version": 4
+                  "version": 3
                 },
                 "conditions": [
                   {
@@ -147,15 +163,15 @@
       "typeVersion": 3.4,
       "position": [
         672,
-        0
+        112
       ],
-      "id": "b1c7e0f1-769d-45fa-9538-951f3bc058b9",
+      "id": "b865c2e8-6392-4797-b018-1b9fa998eb9b",
       "name": "Switch"
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://webhook.site/YOUR_WEBHOOK_ID",
+        "url": "https://webhook.site/0347ef1e-c4d0-46e5-8362-e5a40ccff544",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"alert_level\": \"CRITICAL_PRIORITY\",\n  \"is_synthetic_event\": true,\n  \"is_financial_projection\": true,\n  \"incident_id\": \"{{ $json.incident_id }}\",\n  \"event_id\": \"{{ $json.event_id }}\",\n  \"category\": \"{{ $json.classification.category }}\",\n  \"reason_code\": \"{{ $json.classification.reason_code }}\",\n  \"projected_total_loss_minor\": {{ $json.financial_estimate ? $json.financial_estimate.total_loss_minor : 0 }},\n  \"projected_total_loss_formatted\": \"{{ $json.financial_estimate ? ($json.financial_estimate.total_loss_minor / 100).toFixed(2) : '0.00' }} {{ $json.currency }}\",\n  \"message\": \"[SYNTHETIC TEST ALERT] Systemic outage ({{ $json.classification.reason_code }}). Projected financial loss: {{ $json.financial_estimate ? ($json.financial_estimate.total_loss_minor / 100).toFixed(2) : '0.00' }} {{ $json.currency }}\"\n}",
@@ -165,9 +181,9 @@
       "typeVersion": 4.5,
       "position": [
         896,
-        -112
+        0
       ],
-      "id": "c6a9ea8a-0cc5-40a1-99b7-cf91c5fa296a",
+      "id": "eb83b881-bd76-4dcf-8dd8-2d5cf312b285",
       "name": "Send Priority Alert"
     },
     {
@@ -195,9 +211,9 @@
       "typeVersion": 3.5,
       "position": [
         896,
-        0
+        112
       ],
-      "id": "1b071ee4-0589-4c26-ae51-3c950988be66",
+      "id": "fcbcc3f1-c09f-4c35-b201-57ca02c64495",
       "name": "Suppress User Error"
     },
     {
@@ -225,9 +241,9 @@
       "typeVersion": 3.5,
       "position": [
         896,
-        112
+        224
       ],
-      "id": "480c292d-4446-413f-9cbd-148e78b4e5c7",
+      "id": "be76e711-8d13-40ca-9157-df78c2cb1121",
       "name": "Route to Manual Review"
     },
     {
@@ -255,21 +271,12 @@
       "typeVersion": 3.5,
       "position": [
         1120,
-        -112
+        0
       ],
-      "id": "04a7e54d-64fe-43fd-9100-9a5ed311c4c0",
+      "id": "b2272612-48a2-4fd9-823d-609e52e5372f",
       "name": "Mark Alert Sent"
     },
     {
-      "name": "Save Notification Status",
-      "id": "29f191e1-865e-4f8c-a6c3-bc6ca378240c",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "position": [
-        1360,
-        0
-      ],
-      "retryOnFail": true,
       "parameters": {
         "method": "PATCH",
         "url": "={{ 'http://127.0.0.1:8000/api/v1/incidents/' + encodeURIComponent($json.incident_id) + '/notification' }}",
@@ -277,7 +284,16 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ notification_status: $json.notification_status }) }}",
         "options": {}
-      }
+      },
+      "name": "Save Notification Status",
+      "id": "80749782-cafc-46a3-93a4-91f34c33c786",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        112
+      ],
+      "retryOnFail": true
     }
   ],
   "pinData": {},
@@ -385,16 +401,16 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "dfd6bc28-f35c-4775-82f2-9b5ec2148bd3",
+  "versionId": "1ef78760-1dab-41f6-b158-c40fe5d92722",
   "meta": {
     "instanceId": "c8977bf10350cf709c806ebf5718d65fc1c1e2c0cd2700b86e9c31b8a0d4b593"
   },
   "nodeGroups": [],
-  "id": "9YwqQeUf1N1UytGz",
+  "id": "RiXuYuwiqdX7fpR6",
   "tags": []
 }
