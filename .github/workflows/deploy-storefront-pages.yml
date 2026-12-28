@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "frontend/storefront/**"
+      - "frontend/dashboard/**"
       - ".github/workflows/deploy-storefront-pages.yml"
   workflow_dispatch:
 
@@ -28,10 +29,15 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Upload storefront
+      - name: Prepare site files
+        run: |
+          mkdir -p _site/frontend/dashboard
+          cp -R frontend/storefront/. _site/
+          cp -R frontend/dashboard/. _site/frontend/dashboard/
+      - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: frontend/storefront
-      - name: Deploy storefront
+          path: _site
+      - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
