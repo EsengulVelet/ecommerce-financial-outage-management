@@ -2,3 +2,6 @@
 /* Keep the storefront focused on the customer journey, not developer test controls. */
 .scenario-box,.event-section{display:none!important}
 a.mock-badge:hover{background:#eff2e9;color:#294d37}
+
+/* Keep the storefront focused on the customer journey, not developer test controls. */
+.scenario-box,.event-section{display:none!important}
