@@ -1,4 +1,4 @@
-import {products, scenarios, cartTotal, createCheckoutEvent} from './domain.mjs';
+import {products, cartTotal, createCheckoutEvent} from './domain.mjs';
 import {submitEvent} from './transport.mjs';
 
 const $ = id => document.getElementById(id);
@@ -12,7 +12,7 @@ const shapes = {
 };
 function illustration(product) {return `<svg viewBox="0 0 220 190" aria-hidden="true"><ellipse cx="110" cy="169" rx="71" ry="6" fill="#000" opacity=".07"/>${shapes[product.icon]}</svg>`;}
 function renderProducts() {
-  $('products').innerHTML = products.filter(p => filter === 'All' || p.category === filter).map((p,i) => `<article class="product-card"><div class="product-art" style="background:${p.color}"><span class="product-index">OBJECT / 0${products.indexOf(p)+1}</span>${illustration(p)}</div><div class="product-info"><h3>${p.name}</h3><span class="price">${money(p.priceMinor)}</span></div><p class="product-desc">${p.description}</p><button class="add" data-add="${p.id}" ${busy || completed || (cart[p.id] || 0)>=10 ? 'disabled' : ''} aria-label="Add ${p.name} to bag"><span>Add to bag</span><span aria-hidden="true">＋</span></button></article>`).join('');
+  $('products').innerHTML = products.filter(p => filter === 'All' || p.category === filter).map(p => `<article class="product-card"><div class="product-art" style="background:${p.color}"><span class="product-index">OBJECT / 0${products.indexOf(p)+1}</span>${illustration(p)}</div><div class="product-info"><h3>${p.name}</h3><span class="price">${money(p.priceMinor)}</span></div><p class="product-desc">${p.description}</p><button class="add" data-add="${p.id}" ${busy || completed || (cart[p.id] || 0)>=10 ? 'disabled' : ''} aria-label="Add ${p.name} to bag"><span>Add to bag</span><span aria-hidden="true">＋</span></button></article>`).join('');
 }
 function renderCart() {
   const count = Object.values(cart).reduce((sum,q) => sum+q,0);
@@ -24,8 +24,8 @@ function renderCart() {
   }).join('') : '<p class="empty-bag">Your bag is waiting for something good.<br>Add an object to begin your checkout.</p>';
   $('subtotal').textContent = $('total').textContent = money(cartTotal(cart));
   $('pay').disabled = !count || busy || completed;
-  $('scenario').disabled = $('delivery').disabled = busy || completed;
-  $('pay').innerHTML = busy ? 'Processing simulation…' : completed ? 'Simulation complete' : 'Simulate payment <span>→</span>';
+  $('delivery').disabled = busy || completed;
+  $('pay').innerHTML = busy ? 'Processing order…' : completed ? 'Order complete' : 'Place order <span>→</span>';
   renderProducts();
 }
 function clearResult() {$('result').hidden=true;}
@@ -40,35 +40,33 @@ document.addEventListener('click', e => {
 });
 async function deliver(event) {
   $('retry-delivery').hidden=true;
-  $('delivery-status').textContent='Delivering synthetic event…';
+  $('delivery-status').textContent='Confirming your order…';
   try {
     const receipt = await submitEvent(event);
     if(!receipt.accepted || receipt.event_id !== event.event_id)throw new Error('Event was not acknowledged.');
-    $('delivery-status').textContent = 'Event acknowledged and persisted by the backend.';
-    announce(`${$('result-title').textContent} Event delivery accepted.`);
+    $('delivery-status').textContent = 'Your order has been confirmed.';
+    announce('Order confirmed.');
   } catch {
-    $('delivery-status').textContent='Event delivery failed. The payment simulation above is unchanged. Retry sends the same event ID.';
-    $('retry-delivery').hidden=false;announce('Event delivery failed. Retry is available.');
+    $('delivery-status').textContent='We could not confirm the order right now. Please retry.';
+    $('retry-delivery').hidden=false;announce('Order confirmation failed. Retry is available.');
   }
 }
 $('checkout-form').addEventListener('submit', async e=>{
   e.preventDefault();if(busy||completed||!Object.keys(cart).length)return;
-  const scenario=$('scenario').value;
-  latestEvent=createCheckoutEvent(cart,scenario,{id:crypto.randomUUID(),timestamp:new Date().toISOString()});
+  latestEvent=createCheckoutEvent(cart,'success',{id:crypto.randomUUID(),timestamp:new Date().toISOString()});
   latestEvent.delivery_option=$('delivery').value;
   busy=true;renderCart();
-  const success=scenario==='success';
-  $('result').className=scenario;
-  $('result-icon').textContent=success?'✓':scenario==='user_error'?'!':'↻';
-  $('result-title').textContent=success?'Order simulated successfully':scenario==='user_error'?'Payment declined':'Payment service unavailable';
-  $('result-message').textContent=success?'Your demo order is confirmed. No money was charged.':scenario==='user_error'?'The test card has insufficient balance. Choose another scenario and try again.':'The demo gateway timed out. Your bag is saved so you can retry.';
+  $('result').className='success';
+  $('result-icon').textContent='✓';
+  $('result-title').textContent='Order placed successfully';
+  $('result-message').textContent='Your demo order is confirmed. No money was charged.';
   $('result').hidden=false;
-  $('new-order').hidden=!success;
+  $('new-order').hidden=false;
   $('event-empty').hidden=true;$('event-output').hidden=false;
   $('event-json').textContent=JSON.stringify(latestEvent,null,2);
-  $('event-meta').textContent=`${latestEvent.status.toUpperCase()} · ${latestEvent.event_id}`;
+  $('event-meta').textContent=`ORDER · ${latestEvent.event_id}`;
   await deliver(latestEvent);
-  completed=success;busy=false;renderCart();$('result').focus();
+  completed=true;busy=false;renderCart();$('result').focus();
 });
 $('retry-delivery').addEventListener('click',async()=>{if(busy||!latestEvent)return;busy=true;renderCart();await deliver(latestEvent);busy=false;renderCart();});
 $('new-order').addEventListener('click',()=>{if(busy)return;cart={};completed=false;clearResult();renderCart();announce('Ready for a new order.');$('collection-title').scrollIntoView();});
